@@ -43,6 +43,7 @@ const AdminUsers = lazy(() => import("@/pages/admin/AdminUsers"));
 const AdminMissionChallenges = lazy(() => import("@/pages/admin/AdminMissionChallenges"));
 const AdminUserMissions = lazy(() => import("@/pages/admin/AdminUserMissions"));
 const ChallengeDetailPage = lazy(() => import("@/pages/challenges/ChallengeDetailPage"));
+const MissionChallengesPage = lazy(() => import("@/pages/challenges/MissionChallengesPage"));
 const AdminUserProfile = lazy(() => import("@/pages/admin/AdminUserProfile"));
 const AdminUserDossier = lazy(() => import("@/pages/admin/AdminUserDossier"));
 const AdminEmployers = lazy(() => import("@/pages/admin/AdminEmployers"));
@@ -311,6 +312,11 @@ function Router() {
       <Route path="/admin/users/:userId/missions">
         <RequireAuth allow={["GlobalAdmin"]}>
           <AdminUserMissions />
+        </RequireAuth>
+      </Route>
+      <Route path="/challenges">
+        <RequireAuth allow={["User", "Employer", "GlobalAdmin"]}>
+          <MissionChallengesPage />
         </RequireAuth>
       </Route>
       <Route path="/challenges/:challengeId">

@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { getUserId } from "@/lib/auth";
 import { parseUtcInstant } from "@/lib/aiCredits";
 import { countdownParts, padCountdown } from "@/lib/challengeClock";
+import { previewChallenges } from "@/lib/challengePreview";
 import { Button } from "@/components/ui/button";
 
 export type ChallengeCard = {
@@ -76,7 +77,7 @@ function formatChallengeInstant(value: string): string {
   return date.toLocaleString();
 }
 
-export function MissionChallengePanel({ challenges }: { challenges: ChallengeCard[] }) {
+export function MissionChallengePanel({ challenges, preview = false }: { challenges: ChallengeCard[]; preview?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     let timer = 0;
@@ -94,18 +95,28 @@ export function MissionChallengePanel({ challenges }: { challenges: ChallengeCar
   }, []);
 
   if (challenges.length === 0) return null;
+  const visible = preview ? previewChallenges(challenges) : challenges;
 
   return (
     <section className="rounded-2xl border border-[#e6e8ef] dark:border-white/10 bg-white dark:bg-[#0d1119] p-5 shadow-[0_8px_24px_rgba(28,33,54,0.04)]">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-base font-extrabold text-[#182137] dark:text-white">Mission challenges</h2>
-        <span className="text-xs font-bold text-[#70798d] dark:text-white/50">{challenges.length} published</span>
+        <span className="text-xs font-bold text-[#70798d] dark:text-white/50">
+          {preview && challenges.length > visible.length ? `${visible.length} of ${challenges.length}` : `${challenges.length} published`}
+        </span>
       </div>
       <div className="space-y-3">
-        {challenges.map((challenge) => (
+        {visible.map((challenge) => (
           <ChallengeRow key={challenge.id} challenge={challenge} now={now} />
         ))}
       </div>
+      {preview && (
+        <div className="mt-3">
+          <Link href="/challenges" className="inline-flex h-9 items-center rounded-lg bg-[#7d4ccc] px-3 text-sm font-bold text-white">
+            All mission challenges
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
