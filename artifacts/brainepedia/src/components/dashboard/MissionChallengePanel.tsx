@@ -69,11 +69,28 @@ function sessionIdFrom(payload: unknown): string {
   return text(item.experienceSessionId ?? item.ExperienceSessionId ?? item.id ?? item.Id);
 }
 
+function formatChallengeInstant(value: string): string {
+  if (!value) return "—";
+  const date = parseUtcInstant(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString();
+}
+
 export function MissionChallengePanel({ challenges }: { challenges: ChallengeCard[] }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+    let timer = 0;
+    let stopped = false;
+    const tick = () => {
+      if (stopped) return;
+      setNow(Date.now());
+      timer = window.setTimeout(tick, 1000 - (Date.now() % 1000));
+    };
+    timer = window.setTimeout(tick, 1000 - (Date.now() % 1000));
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   if (challenges.length === 0) return null;
@@ -138,16 +155,15 @@ function ChallengeRow({ challenge, now }: { challenge: ChallengeCard; now: numbe
           <h3 className="text-sm font-extrabold text-[#182137] dark:text-white">{challenge.title}</h3>
           <p className="mt-1 text-xs text-[#70798d] dark:text-white/55">{challenge.profession} · {challenge.mission}</p>
           <p className="mt-1 text-xs text-[#70798d] dark:text-white/55">
-            Starts {challenge.startsAtUtc ? new Date(challenge.startsAtUtc).toLocaleString() : "—"} · {challenge.durationMinutes} minutes · Extra XP {challenge.extraXp.toLocaleString()}
+            Starts {formatChallengeInstant(challenge.startsAtUtc)} · {challenge.durationMinutes} minutes · Extra XP {challenge.extraXp.toLocaleString()}
           </p>
           {challenge.additionalRewards && <p className="mt-1 text-xs text-[#182137] dark:text-white/80">Rewards: {challenge.additionalRewards}</p>}
-          <p className="mt-2 text-sm text-[#182137] dark:text-white">
-            {label}{" "}
-            <strong>{padCountdown(parts.days)} Days</strong>
-            {" : "}
-            <strong>{padCountdown(parts.hours)} Hours</strong>
-            {" : "}
-            <strong>{padCountdown(parts.minutes)} Minutes</strong>
+          <p className="mt-2 flex flex-wrap items-baseline text-sm text-[#182137] dark:text-white" data-challenge-countdown={label}>
+            <span className="whitespace-nowrap">{label}&nbsp;</span>
+            <span className="whitespace-nowrap"><strong>{padCountdown(parts.days)} Days</strong>{" : "}</span>
+            <span className="whitespace-nowrap"><strong>{padCountdown(parts.hours)} Hours</strong>{" : "}</span>
+            <span className="whitespace-nowrap"><strong>{padCountdown(parts.minutes)} Minutes</strong>{" : "}</span>
+            <strong className="whitespace-nowrap">{padCountdown(parts.seconds)} Seconds</strong>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {beforeStart && (
