@@ -644,7 +644,7 @@ function DashboardOpportunity() {
       </section>
     );
   }
-  if (challenges.length > 0) return <MissionChallengePanel challenges={challenges} />;
+  if (challenges.length > 0) return <MissionChallengePanel challenges={challenges} preview />;
   return <JobsForYou />;
 }
 
