@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { normalizeUserMissionStatistics } from "@/lib/missionStatistics";
 import { normalizeSubscriptionDetails, type NormalizedSubscriptionDetails } from "@/lib/subscription";
+import { MissionChallengePanel, readChallenges, type ChallengeCard } from "@/components/dashboard/MissionChallengePanel";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 type Stats = {
@@ -587,7 +588,7 @@ export default function UserDashboard() {
                 <OverviewMetric icon={Target} label="Completed missions" value={solved} sub={`${missionStats?.inProgressMissions ?? 0} active`} tint="bg-[#eefaf4] text-[#168a68]" />
               </div>
 
-              <JobsForYou />
+              <DashboardOpportunity />
               {userId && <OngoingMissionsSection userId={userId} />}
             </div>
           </div>
@@ -622,6 +623,29 @@ function OverviewMetric({
       </div>
     </div>
   );
+}
+
+function DashboardOpportunity() {
+  const [challenges, setChallenges] = useState<ChallengeCard[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.publicChallenges.current().then((res) => {
+      if (cancelled) return;
+      setChallenges(res.ok ? readChallenges(res.data) : []);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (challenges === null) {
+    return (
+      <section className="rounded-2xl border border-[#e6e8ef] dark:border-white/10 bg-white dark:bg-[#0d1119] p-5">
+        <p className="text-sm text-[#70798d] dark:text-white/50">Checking mission challenges…</p>
+      </section>
+    );
+  }
+  if (challenges.length > 0) return <MissionChallengePanel challenges={challenges} />;
+  return <JobsForYou />;
 }
 
 function JobsForYou() {

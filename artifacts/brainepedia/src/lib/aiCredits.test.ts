@@ -10,6 +10,9 @@ import {
   normalizeCreditBalance,
   normalizeOrganizationBilling,
   normalizeUsageHistory,
+  normalizeUsageItem,
+  parseUtcInstant,
+  usageOccurredAt,
   usagePages,
   usageStatusLabel,
   VIRTUAL_SELF_RATE_LIMIT_MESSAGE,
@@ -80,6 +83,18 @@ describe("credit formatting and usage", () => {
     assert.equal(history.totalCount, 40);
     assert.equal(history.items.length, 1);
     assert.equal(usagePages(history.totalCount, history.pageSize), 2);
+  });
+
+  it("uses the recorded usage timestamp instead of the current clock", () => {
+    const item = normalizeUsageItem({
+      CreatedAtUtc: "2024-03-04T05:06:07",
+      CreditBalanceAfter: 48000,
+      FeatureName: "Mentor",
+    });
+    assert.equal(usageOccurredAt(item), "2024-03-04T05:06:07");
+    assert.equal(parseUtcInstant(usageOccurredAt(item)).toISOString(), "2024-03-04T05:06:07.000Z");
+    assert.equal(item.remainingBalanceAfter, 48000);
+    assert.notEqual(usageOccurredAt(item), new Date().toISOString());
   });
 });
 

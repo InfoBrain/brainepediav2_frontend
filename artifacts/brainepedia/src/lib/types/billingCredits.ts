@@ -82,6 +82,8 @@ export interface CurrentMonthSeatsDto {
 export interface UsageHistoryItemDto {
   date?: string | null;
   createdAt?: string | null;
+  createdAtUtc?: string | null;
+  occurredAtUtc?: string | null;
   timestamp?: string | null;
   aiFeature?: string | null;
   feature?: string | null;

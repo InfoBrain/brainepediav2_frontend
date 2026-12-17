@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, X, Send, Bot, MailCheck, AlertTriangle } from "lucide-react";
 import { api } from "@/lib/api";
 import { getUserId } from "@/lib/auth";
+import { VirtualSelfHistory } from "@/components/virtual-self/VirtualSelfHistory";
 import {
   canUseWallet,
   useOptionalBrainiacCredits,
@@ -252,6 +253,7 @@ export function BrainiacWidget() {
                   </p>
                 </div>
               </div>
+              {userId && <VirtualSelfHistory userId={userId} compact />}
               <button
                 onClick={() => setOpen(false)}
                 className="text-white/30 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/5"

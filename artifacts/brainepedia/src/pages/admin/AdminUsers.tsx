@@ -11,6 +11,9 @@ import {
   Globe,
   KeyRound,
   Loader2,
+  Flag,
+  Ban,
+  RotateCcw,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -99,6 +102,23 @@ export default function AdminUsers() {
   const [page, setPage] = useState(1);
   const [resetTarget, setResetTarget] = useState<Profile | null>(null);
   const [resetting, setResetting] = useState(false);
+
+  const changeAccountStatus = async (profile: Profile, action: "deactivate" | "reactivate") => {
+    if (!profile.userId) return;
+    const reason = window.prompt(action === "deactivate" ? "Reason for permanent deactivation" : "Reason for reactivation");
+    if (reason == null) return;
+    const res = action === "deactivate"
+      ? await api.accountAdmin.deactivate(profile.userId, reason)
+      : await api.accountAdmin.reactivate(profile.userId, reason);
+    if (!res.ok) {
+      showError(res.error || "Account status was not changed.");
+      return;
+    }
+    showSuccess({
+      title: action === "deactivate" ? "Account deactivated" : "Account reactivated",
+      description: action === "deactivate" ? "The user cannot sign in or use authenticated APIs." : "The user can sign in again.",
+    });
+  };
 
   const loadProfiles = useCallback(async () => {
     setLoading(true);
@@ -352,6 +372,36 @@ export default function AdminUsers() {
                             }
                           >
                             <UserCircle className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-muted-foreground hover:text-[#A5B4FC]"
+                            title="Mission activity"
+                            disabled={!profile.userId}
+                            onClick={() => navigate(`/admin/users/${encodeURIComponent(profile.userId)}/missions`)}
+                          >
+                            <Flag className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-muted-foreground hover:text-red-400"
+                            title="Deactivate account"
+                            disabled={!profile.userId}
+                            onClick={() => void changeAccountStatus(profile, "deactivate")}
+                          >
+                            <Ban className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-muted-foreground hover:text-emerald-400"
+                            title="Reactivate account"
+                            disabled={!profile.userId}
+                            onClick={() => void changeAccountStatus(profile, "reactivate")}
+                          >
+                            <RotateCcw className="h-4 w-4" />
                           </Button>
                           <Button
                             size="icon"
