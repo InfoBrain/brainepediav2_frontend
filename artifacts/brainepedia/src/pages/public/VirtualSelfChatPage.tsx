@@ -3,11 +3,9 @@ import { Link, useParams } from "wouter";
 import { ArrowLeft, Bot, Loader2, Send, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { api } from "@/lib/api";
-import { getUserId, getUserRole } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { VirtualSelfHistory } from "@/components/virtual-self/VirtualSelfHistory";
 import { VIRTUAL_SELF_RATE_LIMIT_MESSAGE } from "@/lib/aiCredits";
 
 type ChatMessage = {
@@ -55,7 +53,6 @@ export default function VirtualSelfChatPage() {
   const [conversationId, setConversationId] = useState(storedThread?.conversationId ?? "");
   const [visitorLabel, setVisitorLabel] = useState(storedThread?.visitorLabel ?? "");
   const [input, setInput] = useState("");
-  const canViewHistory = Boolean(userId) && (getUserRole() === "GlobalAdmin" || getUserId() === userId);
   const [loading, setLoading] = useState(false);
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState("");
@@ -223,11 +220,8 @@ export default function VirtualSelfChatPage() {
             <p className="truncate text-sm text-white/50">{title || "Virtual Self"}</p>
             <p className="text-xs text-[#00D2FF]/70">Ask me anything about my professional experience.</p>
           </div>
-          <div className="flex items-center gap-2">
-            {canViewHistory && <VirtualSelfHistory userId={userId} />}
-            <div className="hidden rounded-full border border-[#9D4EDD]/30 bg-[#9D4EDD]/10 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[#9D4EDD] sm:block">
-              <Bot className="mr-1 inline h-3 w-3" /> AI Digital Twin
-            </div>
+          <div className="hidden rounded-full border border-[#9D4EDD]/30 bg-[#9D4EDD]/10 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[#9D4EDD] sm:block">
+            <Bot className="mr-1 inline h-3 w-3" /> AI Digital Twin
           </div>
         </div>
       </header>

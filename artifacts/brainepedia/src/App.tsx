@@ -117,6 +117,7 @@ const UserApplications = lazy(() => import("@/pages/jobs/UserApplications"));
 const UserAssessments = lazy(() => import("@/pages/jobs/UserAssessments"));
 const TransactionsPage = lazy(() => import("@/pages/shared/TransactionsPage"));
 const BrainiacUsagePage = lazy(() => import("@/pages/shared/BrainiacUsagePage"));
+const VirtualSelfHistoryPage = lazy(() => import("@/pages/user/VirtualSelfHistoryPage"));
 
 function LegacyRedirect({ to }: { to: string }) {
   const [, setLocation] = useLocation();
@@ -219,6 +220,11 @@ function Router() {
       <Route path="/user/credits">
         <RequireAuth allow={["User"]}>
           <BrainiacUsagePage />
+        </RequireAuth>
+      </Route>
+      <Route path="/user/virtual-self/history">
+        <RequireAuth allow={["User"]}>
+          <VirtualSelfHistoryPage />
         </RequireAuth>
       </Route>
       <Route path="/user/portfolio">

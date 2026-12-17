@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { History, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { getUserId } from "@/lib/auth";
 import { parseUtcInstant } from "@/lib/aiCredits";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type ThreadSummary = {
   conversationId: string;
@@ -55,8 +55,9 @@ function speakerFrom(raw: Record<string, unknown>): ThreadMessage["speaker"] {
   return sender === "assistant" || sender.includes("virtual") ? "Virtual Self" : "Visitor";
 }
 
-export function VirtualSelfHistory({ userId, compact = false }: { userId: string; compact?: boolean }) {
-  const [open, setOpen] = useState(false);
+export function VirtualSelfHistory({ userId }: { userId: string }) {
+  const signedInUserId = getUserId();
+  const allowed = Boolean(userId) && signedInUserId === userId;
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -67,7 +68,7 @@ export function VirtualSelfHistory({ userId, compact = false }: { userId: string
   const [reading, setReading] = useState(false);
 
   useEffect(() => {
-    if (!open || !userId) return;
+    if (!allowed) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -89,7 +90,7 @@ export function VirtualSelfHistory({ userId, compact = false }: { userId: string
         : [...current, ...next.filter((item) => !current.some((existing) => existing.conversationId === item.conversationId))]);
     })();
     return () => { cancelled = true; };
-  }, [open, page, userId]);
+  }, [allowed, page, userId]);
 
   const openThread = async (thread: ThreadSummary) => {
     setSelected(thread);
@@ -116,69 +117,62 @@ export function VirtualSelfHistory({ userId, compact = false }: { userId: string
     }) : []);
   };
 
+  if (!allowed) {
+    return (
+      <section className="rounded-2xl border border-[#e6e8ef] bg-white p-5 text-sm text-[#70798d] dark:border-white/10 dark:bg-[#0d1119] dark:text-white/60">
+        Only the owner of this digital twin can view chat history.
+      </section>
+    );
+  }
+
   return (
-    <>
-      <Button
-        type="button"
-        variant={compact ? "ghost" : "outline"}
-        className={compact ? "h-8 px-2 text-xs text-white/80 hover:bg-white/10 hover:text-white" : "border-white/15 bg-transparent text-white hover:bg-white/5"}
-        onClick={() => { setPage(1); setOpen(true); }}
-      >
-        <History className={compact ? "mr-1 h-3.5 w-3.5" : "mr-2 h-4 w-4"} />
-        Chat history
-      </Button>
-      <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) { setSelected(null); setMessages([]); setPage(1); } }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-white/10 bg-[#0d1119] text-white sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Virtual self conversations</DialogTitle>
-            <DialogDescription>Your visitors’ chats with your Virtual Self. Only you can open this history.</DialogDescription>
-          </DialogHeader>
-          {error && <p className="rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-200">{error}</p>}
-          {loading && threads.length === 0 ? (
-            <div className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Loading threads…</div>
-          ) : selected ? (
-            <div className="space-y-3">
-              <button type="button" className="text-xs text-[#00D2FF]" onClick={() => { setSelected(null); setMessages([]); }}>← All threads</button>
-              <p className="text-sm font-semibold">{selected.visitorLabel}</p>
-              <p className="text-xs text-white/50">{formatUtc(selected.startedAtUtc)} · {selected.messageCount} messages</p>
-              {reading ? (
-                <div className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Opening thread…</div>
-              ) : messages.length === 0 ? (
-                <p className="text-sm text-white/60">This conversation has no messages.</p>
-              ) : (
-                <div className="space-y-2">
-                  {messages.map((message) => (
-                    <div key={message.messageId} className={`max-w-[90%] rounded-2xl px-3 py-2 text-sm ${message.role === "user" ? "ml-auto bg-[#00D2FF] text-black" : "border border-white/10 bg-black/30 text-white/85"}`}>
-                      <p className="text-[10px] font-bold uppercase tracking-wide">{message.speaker}</p>
-                      <p className="whitespace-pre-wrap">{message.content}</p>
-                      {message.createdAtUtc && <p className={`mt-1 text-[10px] ${message.role === "user" ? "text-black/60" : "text-white/40"}`}>{formatUtc(message.createdAtUtc)}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : threads.length === 0 ? (
-            <p className="text-sm text-white/60">No visitor conversations yet.</p>
+    <section className="rounded-2xl border border-[#e6e8ef] bg-white p-5 text-[#182137] shadow-[0_8px_24px_rgba(28,33,54,0.04)] dark:border-white/10 dark:bg-[#0d1119] dark:text-white">
+      <h2 className="text-lg font-extrabold">Virtual self conversations</h2>
+      <p className="mt-1 text-sm text-[#70798d] dark:text-white/60">Your visitors’ chats with your Virtual Self. Only you can open this history.</p>
+      {error && <p className="mt-4 rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-700 dark:text-red-200">{error}</p>}
+      {loading && threads.length === 0 ? (
+        <div className="mt-4 flex items-center gap-2 text-sm text-[#70798d] dark:text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Loading threads…</div>
+      ) : selected ? (
+        <div className="mt-4 space-y-3">
+          <button type="button" className="text-xs font-bold text-[#7d4ccc]" onClick={() => { setSelected(null); setMessages([]); }}>← All threads</button>
+          <p className="text-sm font-semibold">{selected.visitorLabel}</p>
+          <p className="text-xs text-[#70798d] dark:text-white/50">{formatUtc(selected.startedAtUtc)} · {selected.messageCount} messages</p>
+          {reading ? (
+            <div className="flex items-center gap-2 text-sm text-[#70798d] dark:text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Opening thread…</div>
+          ) : messages.length === 0 ? (
+            <p className="text-sm text-[#70798d] dark:text-white/60">This conversation has no messages.</p>
           ) : (
-            <div className="divide-y divide-white/10">
-              {threads.map((thread) => (
-                <button key={thread.conversationId} type="button" className="flex w-full flex-col items-start gap-1 py-3 text-left hover:bg-white/5" onClick={() => void openThread(thread)}>
-                  <span className="text-sm font-semibold">{thread.visitorLabel}</span>
-                  <span className="line-clamp-2 text-xs text-white/60">{thread.lastMessagePreview || "No preview"}</span>
-                  <span className="text-[10px] text-white/40">{formatUtc(thread.lastMessageAtUtc || thread.startedAtUtc)} · {thread.messageCount} messages</span>
-                </button>
-              ))}
-              {page < totalPages && (
-                <div className="py-3">
-                  <Button type="button" variant="outline" className="w-full border-white/15 bg-transparent text-white" disabled={loading} onClick={() => setPage((current) => current + 1)}>
-                    {loading ? "Loading…" : "Load more"}
-                  </Button>
+            <div className="space-y-2">
+              {messages.map((message) => (
+                <div key={message.messageId} className={`max-w-[90%] rounded-2xl px-3 py-2 text-sm ${message.role === "user" ? "ml-auto bg-[#7d4ccc] text-white" : "border border-[#e6e8ef] bg-[#f7f8fb] text-[#182137] dark:border-white/10 dark:bg-black/30 dark:text-white/85"}`}>
+                  <p className="text-[10px] font-bold uppercase tracking-wide">{message.speaker}</p>
+                  <p className="whitespace-pre-wrap">{message.content}</p>
+                  {message.createdAtUtc && <p className={`mt-1 text-[10px] ${message.role === "user" ? "text-white/70" : "text-[#70798d] dark:text-white/40"}`}>{formatUtc(message.createdAtUtc)}</p>}
                 </div>
-              )}
+              ))}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-    </>
+        </div>
+      ) : threads.length === 0 ? (
+        <p className="mt-4 text-sm text-[#70798d] dark:text-white/60">No visitor conversations yet.</p>
+      ) : (
+        <div className="mt-2 divide-y divide-[#e6e8ef] dark:divide-white/10">
+          {threads.map((thread) => (
+            <button key={thread.conversationId} type="button" className="flex w-full flex-col items-start gap-1 py-3 text-left hover:bg-[#f7f8fb] dark:hover:bg-white/5" onClick={() => void openThread(thread)}>
+              <span className="text-sm font-semibold">{thread.visitorLabel}</span>
+              <span className="line-clamp-2 text-xs text-[#70798d] dark:text-white/60">{thread.lastMessagePreview || "No preview"}</span>
+              <span className="text-[10px] text-[#8c93a2] dark:text-white/40">{formatUtc(thread.lastMessageAtUtc || thread.startedAtUtc)} · {thread.messageCount} messages</span>
+            </button>
+          ))}
+          {page < totalPages && (
+            <div className="py-3">
+              <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={() => setPage((current) => current + 1)}>
+                {loading ? "Loading…" : "Load more"}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
