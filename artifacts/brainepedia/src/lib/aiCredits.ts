@@ -88,6 +88,33 @@ export function formatDateTime(value: string | null | undefined): string {
   });
 }
 
+/** Treat a zone-less API timestamp as UTC, then format it in the viewer's timezone. */
+export function parseUtcInstant(value: string): Date {
+  const trimmed = value.trim();
+  const hasZone = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(trimmed);
+  if (!hasZone && /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/.test(trimmed)) {
+    const normalized = trimmed.includes("T") || trimmed.includes(" ")
+      ? trimmed.replace(" ", "T")
+      : `${trimmed}T00:00:00`;
+    return new Date(`${normalized}Z`);
+  }
+  return new Date(trimmed);
+}
+
+export function formatRecordedUtc(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = parseUtcInstant(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date);
+}
+
 export function formatDateOnly(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);
@@ -218,7 +245,9 @@ export function normalizeUsageItem(payload: unknown): UsageHistoryItemDto {
   const root = asRecord(payload);
   return {
     date: readString(root.date, root.Date) || null,
-    createdAt: readString(root.createdAt, root.CreatedAt) || null,
+    createdAt: readString(root.createdAt, root.CreatedAt, root.createdAtUtc, root.CreatedAtUtc) || null,
+    createdAtUtc: readString(root.createdAtUtc, root.CreatedAtUtc) || null,
+    occurredAtUtc: readString(root.occurredAtUtc, root.OccurredAtUtc) || null,
     timestamp: readString(root.timestamp, root.Timestamp) || null,
     aiFeature: readString(root.aiFeature, root.AiFeature, root.feature, root.Feature, root.featureName, root.FeatureName) || null,
     operation: readString(root.operation, root.Operation, root.operationName, root.OperationName) || null,
@@ -228,13 +257,14 @@ export function normalizeUsageItem(payload: unknown): UsageHistoryItemDto {
     totalTokens: readNumber(root.totalTokens ?? root.TotalTokens),
     usageStatus: readNumber(root.usageStatus ?? root.UsageStatus ?? root.status ?? root.Status),
     remainingBalanceAfter: readNumber(
-      root.remainingBalanceAfter ?? root.RemainingBalanceAfter ?? root.remainingCreditsAfter ?? root.RemainingCreditsAfter,
+      root.remainingBalanceAfter ?? root.RemainingBalanceAfter ?? root.remainingCreditsAfter ?? root.RemainingCreditsAfter
+        ?? root.creditBalanceAfter ?? root.CreditBalanceAfter,
     ),
   };
 }
 
 export function usageOccurredAt(item: UsageHistoryItemDto): string {
-  return item.date || item.createdAt || item.timestamp || "";
+  return item.occurredAtUtc || item.createdAtUtc || item.date || item.createdAt || item.timestamp || "";
 }
 
 export function usagePages(totalCount: number, pageSize: number): number {

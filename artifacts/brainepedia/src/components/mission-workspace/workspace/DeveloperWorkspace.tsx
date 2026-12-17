@@ -82,10 +82,33 @@ export function DeveloperWorkspace({
               <Editor
                 height="320px"
                 language={language}
-                theme="vs"
+                theme="brainepedia-code"
                 value={code}
                 onChange={(v) => onCodeChange(v ?? "")}
-                onMount={(editor) => {
+                onMount={(editor, monaco) => {
+                  monaco.editor.defineTheme("brainepedia-code", {
+                    base: "vs-dark",
+                    inherit: true,
+                    rules: [
+                      { token: "comment", foreground: "8B9BB4", fontStyle: "italic" },
+                      { token: "string", foreground: "C3E88D" },
+                      { token: "keyword", foreground: "C792EA" },
+                      { token: "number", foreground: "F78C6C" },
+                      { token: "type", foreground: "82AAFF" },
+                      { token: "identifier", foreground: "E6EDF7" },
+                    ],
+                    colors: {
+                      "editor.background": "#0B1020",
+                      "editor.foreground": "#E6EDF7",
+                      "editorLineNumber.foreground": "#6B7C93",
+                      "editorLineNumber.activeForeground": "#D6DEEA",
+                      "editorCursor.foreground": "#F8FAFC",
+                      "editor.selectionBackground": "#2A3F6F",
+                      "editor.inactiveSelectionBackground": "#1E2C4A",
+                      "editor.lineHighlightBackground": "#12182A",
+                    },
+                  });
+                  monaco.editor.setTheme("brainepedia-code");
                   if (focusSection === "deliverable") editor.focus();
                 }}
                 options={{

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
-import { formatCredits, formatDateTime, normalizeUsageHistory, usageOccurredAt, usagePages, usageStatusLabel, usageStatusTone } from "@/lib/aiCredits";
+import { formatCredits, formatRecordedUtc, normalizeUsageHistory, usageOccurredAt, usagePages, usageStatusLabel, usageStatusTone } from "@/lib/aiCredits";
 import { Button } from "@/components/ui/button";
 import { ServerPagination } from "@/components/shared/ServerPagination";
 import type { UsageHistoryItemDto, UsageHistoryResponse } from "@/lib/types/billingCredits";
@@ -82,7 +82,7 @@ export function BrainiacUsageHistory() {
               <tbody>
                 {history.items.map((item, index) => (
                   <tr key={`${usageOccurredAt(item)}-${index}`} className="border-b border-white/5">
-                    <td className="px-4 py-3 text-muted-foreground">{formatDateTime(usageOccurredAt(item))}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{formatRecordedUtc(usageOccurredAt(item))}</td>
                     <td className="px-4 py-3">{item.aiFeature || "—"}</td>
                     <td className="px-4 py-3">{item.operation || "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{item.model || "—"}</td>
@@ -107,7 +107,7 @@ export function BrainiacUsageHistory() {
                   </div>
                   <StatusBadge item={item} />
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">{formatDateTime(usageOccurredAt(item))}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{formatRecordedUtc(usageOccurredAt(item))}</p>
                 {item.model && <p className="mt-1 text-xs text-muted-foreground">Model: {item.model}</p>}
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                   <span>Input: {formatCredits(item.inputTokens)}</span>

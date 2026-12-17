@@ -11,6 +11,8 @@ import {
 import logoUrl from "@assets/branepedia_mark_color.png";
 import { api } from "@/lib/api";
 import { getUser } from "@/lib/auth";
+import { FollowButton } from "@/components/feed/FollowButton";
+import { getFollowState } from "@/lib/followService";
 import { extractCompletedMissionResults } from "@/lib/aiCredits";
 import { CompletedMissionResults } from "@/components/dossier/CompletedMissionResults";
 import type { PublicMissionResultDto } from "@/lib/types/billingCredits";
@@ -53,6 +55,9 @@ export default function PublicProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>("about");
+  const [following, setFollowing] = useState(false);
+  const [followerCount, setFollowerCount] = useState<number | null>(null);
+  const [followingCount, setFollowingCount] = useState<number | null>(null);
 
   const portfolioRoot = (profile as any)?.portfolio ?? (profile as any)?.Portfolio ?? profile;
   const name = profile?.DisplayName || profile?.displayName || profile?.fullName || profile?.FullName || "Brainepedia Member";
@@ -143,6 +148,18 @@ export default function PublicProfilePage() {
     setMeta("og:type", "profile", true);
     setMeta("twitter:card", avatarUrl ? "summary" : "summary_large_image");
   }, [profile, name, title, profession, vxYears, avatarUrl, publicUrl, personalStatement]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    getFollowState(userId).then((res) => {
+      if (cancelled || !res.ok || !res.data) return;
+      setFollowing(Boolean(res.data.following));
+      setFollowerCount(res.data.followerCount);
+      setFollowingCount(res.data.followingCount);
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) { setError("Invalid profile link."); setLoading(false); return; }
@@ -255,6 +272,8 @@ export default function PublicProfilePage() {
     { icon: Zap, label: "Experience points", value: totalXP > 0 ? totalXP.toLocaleString() : "—", tint: "bg-[#f5f0fc] text-[#7d4ccc] dark:bg-[#7C3AED]/15 dark:text-[#C4B5FD]" },
     { icon: Trophy, label: "Global rank", value: rankNum > 0 ? `#${rankNum}` : "—", tint: "bg-[#fff6e8] text-[#b87412] dark:bg-amber-400/10 dark:text-amber-300" },
     { icon: Target, label: "Missions completed", value: missions.length > 0 ? String(missions.length) : "—", tint: "bg-[#edf4ff] text-[#276ef1] dark:bg-sky-400/10 dark:text-sky-300" },
+    { icon: User, label: "Followers", value: followerCount == null ? "—" : followerCount.toLocaleString(), tint: "bg-[#f5f0fc] text-[#7d4ccc] dark:bg-[#7C3AED]/15 dark:text-[#C4B5FD]" },
+    { icon: User, label: "Following", value: followingCount == null ? "—" : followingCount.toLocaleString(), tint: "bg-[#edf4ff] text-[#276ef1] dark:bg-sky-400/10 dark:text-sky-300" },
   ];
 
   return (
@@ -331,6 +350,14 @@ export default function PublicProfilePage() {
                 )}
               </div>
               <div className="flex flex-col gap-2 sm:w-auto sm:flex-row sm:pt-1">
+                <FollowButton
+                  userId={userId}
+                  following={following}
+                  onChange={(_id, next, count) => {
+                    setFollowing(next);
+                    if (typeof count === "number") setFollowerCount(count);
+                  }}
+                />
                 <Link
                   href={virtualSelfUrl}
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#7d4ccc] px-4 text-sm font-bold text-white shadow-[0_8px_18px_rgba(125,76,204,0.28)] hover:bg-[#6538ad]"

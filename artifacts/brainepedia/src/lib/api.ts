@@ -375,6 +375,41 @@ export const api = {
     usage: (page = 1, pageSize = 20) =>
       fetchApi(`/api/BrainiacCredits/usage?page=${encodeURIComponent(String(page))}&pageSize=${encodeURIComponent(String(pageSize))}`),
   },
+  publicChallenges: {
+    current: () => fetchApi("/api/PublicMissionChallenges/current"),
+    get: (challengeId: string) => fetchApi(`/api/PublicMissionChallenges/${encodeURIComponent(challengeId)}`),
+    adminList: () => fetchApi("/api/PublicMissionChallenges/admin"),
+    create: (body: Record<string, unknown>) =>
+      fetchApi("/api/PublicMissionChallenges/admin", { method: "POST", body: JSON.stringify(body) }),
+    update: (challengeId: string, body: Record<string, unknown>) =>
+      fetchApi(`/api/PublicMissionChallenges/admin/${encodeURIComponent(challengeId)}`, { method: "PUT", body: JSON.stringify(body) }),
+    publish: (challengeId: string) =>
+      fetchApi(`/api/PublicMissionChallenges/admin/${encodeURIComponent(challengeId)}/publish`, { method: "POST" }),
+    cancel: (challengeId: string, reason: string) =>
+      fetchApi(`/api/PublicMissionChallenges/admin/${encodeURIComponent(challengeId)}/cancel`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      }),
+    participants: (challengeId: string) =>
+      fetchApi(`/api/PublicMissionChallenges/admin/${encodeURIComponent(challengeId)}/participants`),
+  },
+  accountAdmin: {
+    status: (userId: string) => fetchApi(`/api/Admin/Users/${encodeURIComponent(userId)}/account-status`),
+    deactivate: (userId: string, reason: string) =>
+      fetchApi(`/api/Admin/Users/${encodeURIComponent(userId)}/deactivate`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      }),
+    reactivate: (userId: string, reason: string) =>
+      fetchApi(`/api/Admin/Users/${encodeURIComponent(userId)}/reactivate`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      }),
+    missionActivity: (userId: string) =>
+      fetchApi(`/api/Admin/Users/${encodeURIComponent(userId)}/mission-activity`),
+    missionActivityDetail: (userId: string, sessionId: string) =>
+      fetchApi(`/api/Admin/Users/${encodeURIComponent(userId)}/mission-activity/${encodeURIComponent(sessionId)}`),
+  },
   userProgresses: {
     /** Legacy alias kept for any remaining callers */
     map: (userId: string, opts?: { suppressUnauthorized?: boolean }) =>
@@ -590,7 +625,7 @@ export const api = {
       fetchApi(`/api/ExperienceSessions/${encodeURIComponent(sessionId)}`),
     getActive: (userId: string, problemNodeId: string) =>
       fetchApi(`/api/ExperienceSessions/active/${encodeURIComponent(userId)}/${encodeURIComponent(problemNodeId)}`),
-    start: (data: { userId: string; problemNodeId: string; employerChallengeAssignmentId?: string | null }) =>
+    start: (data: { userId: string; problemNodeId: string; employerChallengeAssignmentId?: string | null; publicMissionChallengeId?: string | null }) =>
       fetchApi("/api/ExperienceSessions/start", { method: "POST", body: JSON.stringify(data) }),
     abandon: (sessionId: string, userId: string) =>
       fetchApi(`/api/ExperienceSessions/${encodeURIComponent(sessionId)}/abandon?userId=${encodeURIComponent(userId)}`, { method: "PATCH" }),

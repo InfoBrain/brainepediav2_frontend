@@ -29,6 +29,21 @@ function normalizeFollowResponse(raw: unknown, userId: string, fallbackFollowing
   };
 }
 
+export async function getFollowState(userId: string): Promise<ApiResult<FollowResponseDto & { followingCount: number | null }>> {
+  const res = await fetchApi(`/api/Users/${encodeURIComponent(userId)}/follow`, { suppressUnauthorized: true });
+  if (!res.ok) return res;
+  const item = (res.data && typeof res.data === "object" ? res.data : {}) as Record<string, unknown>;
+  return {
+    ...res,
+    data: {
+      ...normalizeFollowResponse(res.data, userId, false),
+      following: typeof item.following === "boolean" ? item.following : Boolean(item.Following),
+      followerCount: typeof item.followerCount === "number" ? item.followerCount : typeof item.FollowerCount === "number" ? item.FollowerCount : null,
+      followingCount: typeof item.followingCount === "number" ? item.followingCount : typeof item.FollowingCount === "number" ? item.FollowingCount : null,
+    },
+  };
+}
+
 export async function followUser(userId: string): Promise<ApiResult<FollowResponseDto>> {
   const res = await fetchApi(`/api/Users/${encodeURIComponent(userId)}/follow`, { method: "POST" });
   if (!res.ok) return res;
