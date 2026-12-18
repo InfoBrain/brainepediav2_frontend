@@ -239,6 +239,11 @@ export function FeedPostCard({
             <Link href={destination.href}>View discussion</Link>
           </Button>
         )}
+        {destination.kind === "internal" && post.postType === "SystemAnnouncement" && (
+          <Button asChild size="sm" className="bg-[#7d4ccc] text-white hover:bg-[#6538ad]">
+            <Link href={destination.href}>View challenge</Link>
+          </Button>
+        )}
         {destination.kind === "internal" && (post.postType === "CandidateProgress" || post.postType === "MissionResult") && (
           <Button asChild size="sm" variant="outline">
             <Link href={destination.href}>View profile</Link>
