@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Flag, Loader2 } from "lucide-react";
+import { Flag, Loader2, Share2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { getUserId } from "@/lib/auth";
 import { parseUtcInstant } from "@/lib/aiCredits";
 import { countdownParts, padCountdown } from "@/lib/challengeClock";
 import { previewChallenges } from "@/lib/challengePreview";
+import { challengePagePath, challengeShareUrl } from "@/lib/challengeShare";
 import { Button } from "@/components/ui/button";
 
 export type ChallengeCard = {
@@ -126,6 +127,26 @@ function ChallengeRow({ challenge, now }: { challenge: ChallengeCard; now: numbe
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [upgrade, setUpgrade] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const challengePath = challengePagePath(challenge.id);
+
+  const shareChallenge = async () => {
+    const url = challengeShareUrl(challenge.id, window.location.origin);
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: challenge.title, url });
+        return;
+      } catch (shareError) {
+        if (shareError instanceof DOMException && shareError.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
   const started = Boolean(challenge.experienceSessionId) && challenge.participationStatus === "InProgress";
   const finished = challenge.participationStatus === "Completed" || challenge.participationStatus === "Expired" || challenge.status === "Completed";
   const startMs = challenge.startsAtUtc ? parseUtcInstant(challenge.startsAtUtc).getTime() : Number.NaN;
@@ -178,7 +199,7 @@ function ChallengeRow({ challenge, now }: { challenge: ChallengeCard; now: numbe
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {beforeStart && (
-              <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="inline-flex h-9 items-center rounded-lg bg-[#7d4ccc] px-3 text-sm font-bold text-white">
+              <Link href={challengePath} className="inline-flex h-9 items-center rounded-lg bg-[#7d4ccc] px-3 text-sm font-bold text-white">
                 View Challenge
               </Link>
             )}
@@ -194,7 +215,11 @@ function ChallengeRow({ challenge, now }: { challenge: ChallengeCard; now: numbe
               </Button>
             )}
             {finished && <span className="text-sm font-bold text-[#168a68]">Completed / expired</span>}
-            <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="text-sm font-bold text-[#7d4ccc]">Details</Link>
+            <Link href={challengePath} className="text-sm font-bold text-[#7d4ccc]">Details</Link>
+            <button type="button" onClick={() => void shareChallenge()} className="inline-flex items-center gap-1 text-sm font-bold text-[#7d4ccc]">
+              <Share2 className="h-3.5 w-3.5" />
+              {copied ? "Link copied" : "Share"}
+            </button>
           </div>
           {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
           {upgrade && <Link href="/user/subscription" className="mt-1 inline-flex text-xs font-bold text-[#7d4ccc]">Upgrade to keep starting missions</Link>}
